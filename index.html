@@ -393,22 +393,62 @@
     if (e.key === 'Enter') doSearch();
   });
 
-  // Honeywell Data Intent listener for action: whibarcode
-  document.addEventListener('whibarcode', function(e) {
-    try {
-      const bc = e.detail && e.detail.data ? e.detail.data : e.data;
-      if (bc) lookupBarcode(String(bc).trim());
-    } catch(err) { console.log('Intent error', err); }
+  // ── Auto-focus: keep search box focused at all times on home screen ──
+  function refocusInput() {
+    const homeScreen = document.getElementById('screen-home');
+    if (homeScreen.classList.contains('active')) {
+      const input = document.getElementById('barcode-input');
+      if (document.activeElement !== input) {
+        input.focus();
+      }
+    }
+  }
+
+  // Refocus on any click/tap on home screen
+  document.getElementById('screen-home').addEventListener('click', function(e) {
+    if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'I') refocusInput();
   });
 
-  // Also listen via Android Intent bridge if available
-  if (window.intentData) {
-    window.intentData.setIntentAction('whibarcode');
-    window.intentData.setCallback(function(data) {
-      const bc = data && data.extras ? (data.extras['com.symbol.datawedge.data_string'] || data.extras['data'] || '') : '';
-      if (bc) lookupBarcode(String(bc).trim());
-    });
-  }
+  // Refocus when page becomes visible again (switching back from another app)
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) setTimeout(refocusInput, 300);
+  });
+
+  // Refocus every 1 second while on home screen
+  setInterval(refocusInput, 1000);
+
+  // Accumulate keystrokes and search after 300ms pause (handles fast scanner input)
+  let scanBuffer = '';
+  let scanTimer = null;
+  document.addEventListener('keydown', function(e) {
+    const homeScreen = document.getElementById('screen-home');
+    if (!homeScreen.classList.contains('active')) return;
+    if (e.key === 'Enter') {
+      clearTimeout(scanTimer);
+      if (scanBuffer) {
+        const bc = scanBuffer.trim();
+        scanBuffer = '';
+        document.getElementById('barcode-input').value = '';
+        lookupBarcode(bc);
+      } else {
+        doSearch();
+      }
+      return;
+    }
+    if (e.key.length === 1) {
+      scanBuffer += e.key;
+      clearTimeout(scanTimer);
+      scanTimer = setTimeout(function() {
+        if (scanBuffer.length > 2) {
+          const bc = scanBuffer.trim();
+          scanBuffer = '';
+          document.getElementById('barcode-input').value = '';
+          lookupBarcode(bc);
+        }
+        scanBuffer = '';
+      }, 300);
+    }
+  });
 
   loadData(false);
 
