@@ -1,0 +1,22 @@
+{
+  "name": "Where's My Shit",
+  "short_name": "WMS",
+  "description": "Warehouse inventory barcode scanner",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a1a2e",
+  "theme_color": "#1a1a2e",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192x192/1a1a2e/ffffff?text=WMS",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://via.placeholder.com/512x512/1a1a2e/ffffff?text=WMS",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

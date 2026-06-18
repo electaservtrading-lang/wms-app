@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1a1a2e">
+  <title>Where's My Shit™ — WMS</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f4f4f0; color: #1a1a2e; }
+    .screen { display: none; flex-direction: column; height: 100vh; height: 100dvh; }
+    .screen.active { display: flex; }
+    .topbar { background: #1a1a2e; color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding-top: max(14px, env(safe-area-inset-top)); }
+    .topbar .app-title { font-size: 15px; font-weight: 600; }
+    .topbar .app-sub { font-size: 11px; opacity: 0.6; margin-top: 2px; }
+    .topbar i { font-size: 22px; cursor: pointer; }
+    .content { flex: 1; padding: 16px; background: #f4f4f0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .card { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 12px; }
+    .lbl { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .btn-primary { background: #1a1a2e; color: #fff; border: none; padding: 14px 24px; border-radius: 10px; font-size: 15px; cursor: pointer; width: 100%; font-weight: 500; }
+    .btn-secondary { background: #fff; color: #1a1a2e; border: 0.5px solid rgba(0,0,0,0.2); padding: 12px 20px; border-radius: 10px; font-size: 14px; cursor: pointer; width: 100%; margin-top: 8px; }
+    .input-row { display: flex; gap: 8px; width: 100%; }
+    .input-row input { flex: 1; padding: 12px 14px; border: 0.5px solid rgba(0,0,0,0.2); border-radius: 10px; font-size: 16px; background: #fff; color: #1a1a2e; outline: none; }
+    .input-row input:focus { border-color: #1a1a2e; }
+    .input-row button { background: #1a1a2e; color: #fff; border: none; padding: 12px 16px; border-radius: 10px; cursor: pointer; font-size: 20px; min-width: 50px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-yes { background: #e8f5e9; color: #2e7d32; }
+    .badge-no { background: #ffebee; color: #c62828; }
+    .badge-variant { background: #ede7f6; color: #4527a0; }
+    .badge-count { background: #e3f2fd; color: #1565c0; }
+    .badge-ok { background: #e8f5e9; color: #2e7d32; }
+    .badge-err { background: #ffebee; color: #c62828; }
+    .badge-loading { background: #fff3e0; color: #e65100; }
+    .not-found { text-align: center; padding: 3rem 1rem; color: #888; }
+    .not-found i { font-size: 56px; margin-bottom: 16px; display: block; color: #ccc; }
+    .tab-bar { display: flex; background: #fff; border-top: 0.5px solid rgba(0,0,0,0.1); flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom); }
+    .tab { flex: 1; padding: 10px 4px; text-align: center; font-size: 11px; color: #999; cursor: pointer; border: none; background: none; }
+    .tab.active { color: #1a1a2e; font-weight: 600; }
+    .tab i { display: block; font-size: 22px; margin-bottom: 2px; }
+    .result-card { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 10px; }
+    .result-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 0.5px solid rgba(0,0,0,0.08); }
+    .result-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+    .result-row .rl { font-size: 13px; color: #666; }
+    .summary-card { background: #1a1a2e; color: #fff; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .s-label { font-size: 11px; opacity: 0.6; margin-bottom: 2px; }
+    .s-val { font-size: 24px; font-weight: 600; }
+    .loading-screen { position: fixed; inset: 0; background: #1a1a2e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; z-index: 100; }
+    .loading-screen p { color: #fff; font-size: 15px; opacity: 0.8; }
+    .loading-screen .app-name { font-size: 22px; font-weight: 700; opacity: 1; margin-bottom: 8px; }
+    .loading-screen .app-tag { font-size: 13px; opacity: 0.5; margin-top: -12px; }
+    .spinner { width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; margin-top: 8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .scan-area { display: flex; flex-direction: column; align-items: center; padding: 1.5rem 1rem; gap: 16px; }
+    .scan-box { width: 210px; height: 120px; border: 2.5px solid #1a1a2e; border-radius: 10px; display: flex; align-items: center; justify-content: center; position: relative; background: #f9f9f7; }
+    .scan-line { position: absolute; width: 80%; height: 2px; background: #e53935; border-radius: 1px; animation: scanline 1.8s ease-in-out infinite; display: none; }
+    @keyframes scanline { 0%,100% { top: 18%; } 50% { top: 74%; } }
+    .corner { position: absolute; width: 16px; height: 16px; border-color: #1a1a2e; border-style: solid; }
+    .corner.tl { top: 7px; left: 7px; border-width: 2.5px 0 0 2.5px; }
+    .corner.tr { top: 7px; right: 7px; border-width: 2.5px 2.5px 0 0; }
+    .corner.bl { bottom: 7px; left: 7px; border-width: 0 0 2.5px 2.5px; }
+    .corner.br { bottom: 7px; right: 7px; border-width: 0 2.5px 2.5px 0; }
+    .data-status { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; }
+    .history-item { padding: 10px 0; border-bottom: 0.5px solid rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .history-item:last-child { border-bottom: none; }
+    .mono { font-family: 'Courier New', monospace; }
+  </style>
+</head>
+<body>
+
+<!-- Loading screen -->
+<div id="loading-screen" class="loading-screen">
+  <p class="app-name">Where's My Shit™</p>
+  <p class="app-tag">WMS · Find it before the boss does</p>
+  <div class="spinner"></div>
+  <p id="loading-msg">Loading inventory...</p>
+</div>
+
+<!-- Home / Scan -->
+<div id="screen-home" class="screen">
+  <div class="topbar">
+    <i class="ti ti-barcode" aria-hidden="true"></i>
+    <div style="flex:1">
+      <div class="app-title">Where's My Shit™</div>
+      <div class="app-sub">WMS · Find it before the boss does</div>
+    </div>
+    <i class="ti ti-refresh" onclick="loadData(true)" aria-label="Refresh inventory" title="Refresh"></i>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div class="lbl">Inventory data</div>
+      <div class="data-status">
+        <div>
+          <div id="data-status-text" style="font-size:13px;color:#555">Connecting...</div>
+          <div id="data-last-updated" style="font-size:11px;color:#aaa;margin-top:2px"></div>
+        </div>
+        <span id="data-badge" class="badge badge-loading">...</span>
+      </div>
+    </div>
+    <div class="scan-area">
+      <div class="scan-box">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <div class="scan-line" id="scan-line"></div>
+        <i class="ti ti-barcode" style="font-size:44px;color:#ccc" id="scan-icon" aria-hidden="true"></i>
+      </div>
+      <div class="input-row">
+        <input type="text" id="barcode-input" placeholder="Scan or enter barcode..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button onclick="doSearch()" aria-label="Search"><i class="ti ti-search" aria-hidden="true"></i></button>
+      </div>
+      <div style="font-size:12px;color:#aaa;text-align:center">Honeywell hardware scan keys supported</div>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab active" onclick="showTab('home')"><i class="ti ti-barcode" aria-hidden="true"></i>Scan</button>
+    <button class="tab" onclick="showTab('history')"><i class="ti ti-history" aria-hidden="true"></i>History</button>
+    <button class="tab" onclick="showTab('settings')"><i class="ti ti-settings" aria-hidden="true"></i>Settings</button>
+  </div>
+</div>
+
+<!-- Result -->
+<div id="screen-result" class="screen">
+  <div class="topbar">
+    <i class="ti ti-arrow-left" onclick="showScreen('home')" aria-label="Back"></i>
+    <div>
+      <div class="app-title" id="result-title">Results</div>
+      <div class="app-sub" id="result-barcode-label">—</div>
+    </div>
+  </div>
+  <div class="content" id="result-content"></div>
+  <div style="padding:0 16px 16px;flex-shrink:0;background:#f4f4f0">
+    <button class="btn-primary" onclick="showScreen('home')"><i class="ti ti-barcode" style="margin-right:6px" aria-hidden="true"></i>Scan another</button>
+  </div>
+</div>
+
+<!-- Not found -->
+<div id="screen-notfound" class="screen">
+  <div class="topbar">
+    <i class="ti ti-arrow-left" onclick="showScreen('home')" aria-label="Back"></i>
+    <div><div class="app-title">Not found</div></div>
+  </div>
+  <div class="content">
+    <div class="not-found">
+      <i class="ti ti-mood-sad" aria-hidden="true"></i>
+      <p style="font-size:16px;font-weight:600;margin-bottom:8px;color:#333">Barcode not found</p>
+      <p id="nf-barcode" style="font-size:13px;font-family:monospace;color:#aaa;margin-bottom:16px"></p>
+      <p style="font-size:13px;color:#888">Check the data is up to date or try scanning again.</p>
+    </div>
+  </div>
+  <div style="padding:0 16px 16px;flex-shrink:0;background:#f4f4f0">
+    <button class="btn-primary" onclick="showScreen('home')"><i class="ti ti-barcode" style="margin-right:6px" aria-hidden="true"></i>Scan again</button>
+    <button class="btn-secondary" onclick="loadData(true)"><i class="ti ti-refresh" style="margin-right:6px" aria-hidden="true"></i>Refresh inventory</button>
+  </div>
+</div>
+
+<!-- History -->
+<div id="screen-history" class="screen">
+  <div class="topbar">
+    <i class="ti ti-history" aria-hidden="true"></i>
+    <div style="flex:1"><div class="app-title">Scan history</div></div>
+    <i class="ti ti-trash" onclick="clearHistory()" aria-label="Clear history" title="Clear history"></i>
+  </div>
+  <div class="content">
+    <div class="card" id="history-list"><p style="font-size:13px;color:#888">No scans yet.</p></div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab" onclick="showTab('home')"><i class="ti ti-barcode" aria-hidden="true"></i>Scan</button>
+    <button class="tab active" onclick="showTab('history')"><i class="ti ti-history" aria-hidden="true"></i>History</button>
+    <button class="tab" onclick="showTab('settings')"><i class="ti ti-settings" aria-hidden="true"></i>Settings</button>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="screen-settings" class="screen">
+  <div class="topbar">
+    <i class="ti ti-settings" aria-hidden="true"></i>
+    <div><div class="app-title">Settings</div></div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div class="lbl" style="margin-bottom:8px">Data source</div>
+      <p style="font-size:13px;color:#555">Google Sheets via Apps Script</p>
+      <p id="settings-status" style="font-size:12px;color:#aaa;margin-top:4px">—</p>
+      <button class="btn-secondary" onclick="loadData(true)"><i class="ti ti-refresh" style="margin-right:6px" aria-hidden="true"></i>Refresh now</button>
+    </div>
+    <div class="card">
+      <div class="lbl" style="margin-bottom:8px">About</div>
+      <p style="font-size:15px;font-weight:600;color:#1a1a2e">Where's My Shit™</p>
+      <p style="font-size:12px;color:#888;margin-top:4px">v2.0 · Honeywell Android Edition</p>
+      <p style="font-size:12px;color:#aaa;margin-top:2px">WMS · Find it before the boss does.</p>
+    </div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab" onclick="showTab('home')"><i class="ti ti-barcode" aria-hidden="true"></i>Scan</button>
+    <button class="tab" onclick="showTab('history')"><i class="ti ti-history" aria-hidden="true"></i>History</button>
+    <button class="tab active" onclick="showTab('settings')"><i class="ti ti-settings" aria-hidden="true"></i>Settings</button>
+  </div>
+</div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzbglJ9xZD3s24Ro_DkqNdGCyAu2QoaLWi0sB6lVAVteevI5o0OHcMkZlM5B7KZ9FOG/exec';
+  let inventory = {};
+  let scanHistory = [];
+  let totalRows = 0;
+
+  function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+  }
+
+  function showTab(name) {
+    showScreen(name);
+    const order = ['home', 'history', 'settings'];
+    document.querySelectorAll('#screen-' + name + ' .tab').forEach((t, i) => {
+      t.classList.toggle('active', order[i] === name);
+    });
+  }
+
+  async function loadData(manual) {
+    const loadingScreen = document.getElementById('loading-screen');
+    const msg = document.getElementById('loading-msg');
+    if (!manual) loadingScreen.style.display = 'flex';
+    msg.textContent = manual ? 'Refreshing inventory...' : 'Loading inventory...';
+    document.getElementById('data-status-text').textContent = 'Connecting to Google Sheets...';
+    document.getElementById('data-badge').textContent = '...';
+    document.getElementById('data-badge').className = 'badge badge-loading';
+    try {
+      const res = await fetch(API_URL);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const rows = await res.json();
+      inventory = {};
+      totalRows = 0;
+      rows.forEach(row => {
+        const bc = String(row['BarCode'] || row['Barcode'] || row['barcode'] || '').trim();
+        if (!bc) return;
+        if (!inventory[bc]) inventory[bc] = [];
+        inventory[bc].push(row);
+        totalRows++;
+      });
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('data-status-text').textContent = totalRows + ' items loaded';
+      document.getElementById('data-last-updated').textContent = 'Last updated: ' + timeStr;
+      document.getElementById('data-badge').textContent = totalRows + ' rows';
+      document.getElementById('data-badge').className = 'badge badge-ok';
+      document.getElementById('settings-status').textContent = totalRows + ' rows · last fetch ' + timeStr;
+      document.getElementById('scan-line').style.display = 'block';
+      document.getElementById('scan-icon').style.display = 'none';
+    } catch (e) {
+      document.getElementById('data-status-text').textContent = 'Failed to load — check connection';
+      document.getElementById('data-badge').textContent = 'Error';
+      document.getElementById('data-badge').className = 'badge badge-err';
+      document.getElementById('scan-line').style.display = 'none';
+      document.getElementById('scan-icon').style.display = '';
+    }
+    loadingScreen.style.display = 'none';
+    showScreen('home');
+  }
+
+  function doSearch() {
+    const bc = document.getElementById('barcode-input').value.trim();
+    if (!bc) return;
+    lookupBarcode(bc);
+    document.getElementById('barcode-input').value = '';
+  }
+
+  function lookupBarcode(bc) {
+    const rows = inventory[bc];
+    if (!rows || rows.length === 0) {
+      document.getElementById('nf-barcode').textContent = bc;
+      scanHistory.unshift({ barcode: bc, found: false, time: new Date() });
+      updateHistory();
+      showScreen('notfound');
+      return;
+    }
+    scanHistory.unshift({ barcode: bc, found: true, rows: rows, time: new Date() });
+    updateHistory();
+    const totalQty = rows.reduce((sum, r) => {
+      const q = parseFloat(r['Quantity (Base)'] || r['Quantity'] || '0');
+      return sum + (isNaN(q) ? 0 : q);
+    }, 0);
+    document.getElementById('result-title').textContent = rows.length > 1 ? rows.length + ' locations found' : '1 location found';
+    document.getElementById('result-barcode-label').textContent = bc;
+    let html = `<div class="summary-card">
+      <div>
+        <div class="s-label">Item No.</div>
+        <div class="s-val mono" style="font-size:16px">${rows[0]['Item No.'] || '—'}</div>
+        <div style="font-size:12px;opacity:0.7;margin-top:4px">${rows[0]['Description'] || ''}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="s-label">Total qty</div>
+        <div class="s-val">${totalQty % 1 === 0 ? totalQty : totalQty.toFixed(2)}</div>
+      </div>
+    </div>`;
+    rows.forEach((r, idx) => {
+      const qty = r['Quantity (Base)'] || r['Quantity'] || '—';
+      const fixed = String(r['Fixed'] || '').toLowerCase();
+      const isFixed = fixed === 'yes' || fixed === 'true' || fixed === '1';
+      const variant = r['Variant Code'] || r['Variant Cod'] || '';
+      html += `<div class="result-card">
+        <div class="result-card-header">
+          <div>
+            <div style="font-size:12px;color:#aaa;margin-bottom:2px">Location ${idx + 1} of ${rows.length}</div>
+            <div style="font-size:18px;font-weight:600;font-family:monospace">${r['Bin Code'] || '—'}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:11px;color:#aaa;margin-bottom:2px">Qty</div>
+            <div style="font-size:26px;font-weight:700;color:#1a1a2e">${qty}</div>
+          </div>
+        </div>
+        <div class="result-row">
+          <span class="rl">Fixed bin</span>
+          <span class="badge ${isFixed ? 'badge-yes' : 'badge-no'}">${isFixed ? 'Yes' : 'No'}</span>
+        </div>
+        <div class="result-row">
+          <span class="rl">Variant code</span>
+          ${variant ? `<span class="badge badge-variant">${variant}</span>` : '<span style="font-size:13px;color:#ccc">None</span>'}
+        </div>
+      </div>`;
+    });
+    document.getElementById('result-content').innerHTML = html;
+    showScreen('result');
+  }
+
+  function updateHistory() {
+    const list = document.getElementById('history-list');
+    if (scanHistory.length === 0) {
+      list.innerHTML = '<p style="font-size:13px;color:#888">No scans yet.</p>';
+      return;
+    }
+    list.innerHTML = scanHistory.slice(0, 20).map(s => {
+      const t = s.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (!s.found) return `<div class="history-item"><div><div style="font-size:13px;font-family:monospace">${s.barcode}</div><div style="font-size:11px;color:#aaa">${t}</div></div><span class="badge badge-no">Not found</span></div>`;
+      const desc = s.rows[0]['Description'] || s.barcode;
+      const locs = s.rows.length;
+      return `<div class="history-item" onclick="lookupBarcode('${s.barcode.replace(/'/g, "\\'")}')">
+        <div style="flex:1;min-width:0;margin-right:8px"><div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${desc}</div><div style="font-size:11px;color:#aaa">${s.barcode} · ${t}</div></div>
+        <span class="badge badge-count">${locs} loc${locs > 1 ? 's' : ''}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function clearHistory() {
+    if (confirm('Clear all scan history?')) {
+      scanHistory = [];
+      updateHistory();
+    }
+  }
+
+  document.getElementById('barcode-input').addEventListener('keypress', e => {
+    if (e.key === 'Enter') doSearch();
+  });
+
+  loadData(false);
+</script>
+</body>
+</html>
